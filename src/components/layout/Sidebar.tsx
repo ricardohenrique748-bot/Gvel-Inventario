@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useEmpresa } from '@/contexts/EmpresaContext'
 import { useEmpresasDoSeletor } from '@/hooks/useCompanies'
 import { temAcessoModuloEmpresa } from '@/lib/permissoes'
+import { isLocaliza } from '@/lib/empresasEspeciais'
 import { cn } from '@/lib/cn'
 import { isNativeApp } from '@/lib/isNativeApp'
 import { uploadFotoUsuario, atualizarUsuario } from '@/hooks/useUsuarios'
@@ -205,6 +206,8 @@ export function Sidebar() {
     MANUTENCAO_OCULTA && isModuloAuthorized(userRef, 'manutencao_liberacao') && temAcessoModuloEmpresa(empresa, 'manutencao')
   const canAccessInventarioCaminhoes = isModuloAuthorized(userRef, 'inventario_caminhoes') && temAcessoModuloEmpresa(empresa, 'inventario_caminhoes')
   const canAccessFrotas = isModuloAuthorized(userRef, 'frotas') && temAcessoModuloEmpresa(empresa, 'frotas')
+  // Inventário de Pneus é só da Localiza.
+  const canAccessPneus = isLocaliza(empresa) && isModuloAuthorized(userRef, 'caminhoes_pneus')
   const canAccessConfiguracoes = isAdmin || isModuloAuthorized(userRef, 'configuracoes')
   const location = useLocation()
 
@@ -234,7 +237,7 @@ export function Sidebar() {
           ...(canAccessInventarioCaminhoes && isModuloAuthorized(userRef, 'caminhoes_movimentacoes')
             ? [{ to: '/movimentacoes', label: 'Movimentação', icon: ArrowLeftRight }]
             : []),
-          ...(canAccessInventarioCaminhoes && isModuloAuthorized(userRef, 'caminhoes_pneus')
+          ...(canAccessInventarioCaminhoes && canAccessPneus
             ? [{ to: '/inventario-pneus', label: 'Pneus', icon: Disc }]
             : []),
           ...(canAccessConfiguracoes ? [{ to: '/configuracoes', label: 'Configurações', icon: Settings }] : []),
@@ -261,7 +264,7 @@ export function Sidebar() {
             if (c.to === '/controle-horas') return !INDICADOR_PERFORMANCE_OCULTO && isModuloAuthorized(userRef, 'dashboard_controle_horas') && temAcessoModuloEmpresa(empresa, 'dashboard_controle_horas')
             if (c.to === '/') return isModuloAuthorized(userRef, 'caminhoes_dashboard')
             if (c.to === '/movimentacoes') return isModuloAuthorized(userRef, 'caminhoes_movimentacoes')
-            if (c.to === '/inventario-pneus') return isModuloAuthorized(userRef, 'caminhoes_pneus')
+            if (c.to === '/inventario-pneus') return canAccessPneus
             if (c.to === '/frotas') return isModuloAuthorized(userRef, 'frotas_dashboard')
             if (c.to === '/frotas?aba=veiculos') return isModuloAuthorized(userRef, 'frotas_veiculos')
             if (c.to === '/frotas?aba=checklist') return isModuloAuthorized(userRef, 'frotas_checklist')
@@ -296,6 +299,7 @@ export function Sidebar() {
     canAccessManutencao,
     canAccessInventarioCaminhoes,
     canAccessFrotas,
+    canAccessPneus,
     canAccessConfiguracoes,
     perfil,
     user?.email,

@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { CircleDot, Recycle, Trash2, CheckCircle2, Plus, X, Disc } from 'lucide-react'
+import { CircleDot, Recycle, Trash2, CheckCircle2, Plus, X, Disc, FileSpreadsheet } from 'lucide-react'
 import { PageHeader } from '@/components/layout/Header'
 import { StatCard } from '@/components/ui/StatCard'
 import { Card } from '@/components/ui/Card'
@@ -147,6 +147,44 @@ export function InventarioPneus() {
     }
   }
 
+  const [exportando, setExportando] = useState(false)
+  const exportarExcel = async () => {
+    setExportando(true)
+    try {
+      const XLSX = await import('xlsx')
+      const agora = new Date()
+      const cabecalho = ['Medida', ...SITUACOES_PNEU.map((s) => s.label), 'Total']
+      const linhas = medidas.map((m) => [
+        m,
+        ...SITUACOES_PNEU.map((s) => celula(m, s.id)?.quantidade ?? 0),
+        totalMedida(m),
+      ])
+      const rodape = ['TOTAL', ...SITUACOES_PNEU.map((s) => totalPorSituacao[s.id]), totalGeral]
+      const aoa = [
+        ['INVENTÁRIO DE PNEUS — LOCALIZA'],
+        [`Gerado em ${agora.toLocaleString('pt-BR')}`],
+        [],
+        cabecalho,
+        ...linhas,
+        rodape,
+      ]
+      const ws = XLSX.utils.aoa_to_sheet(aoa)
+      ws['!cols'] = [{ wch: 18 }, ...SITUACOES_PNEU.map(() => ({ wch: 34 })), { wch: 10 }]
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: cabecalho.length - 1 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: cabecalho.length - 1 } },
+      ]
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Inventário de Pneus')
+      const data = agora.toISOString().slice(0, 10)
+      XLSX.writeFile(wb, `inventario-pneus-${data}.xlsx`)
+    } catch (err) {
+      alert(`Não foi possível exportar: ${(err as Error).message}`)
+    } finally {
+      setExportando(false)
+    }
+  }
+
   const excluirMedida = async (m: string) => {
     if (!confirm(`Excluir a medida ${m} do inventário (${fmt(totalMedida(m))} pneus)?`)) return
     try {
@@ -163,10 +201,22 @@ export function InventarioPneus() {
         title="Inventário de Pneus"
         subtitle="Pneus e carcaças no pátio por situação e medida"
         actions={
-          <Button size="md" onClick={() => setFormAberto((v) => !v)} className="w-full sm:w-auto">
-            {formAberto ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-            {formAberto ? 'FECHAR' : 'LANÇAR PNEUS'}
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Button
+              size="md"
+              variant="secondary"
+              onClick={exportarExcel}
+              disabled={loading || exportando || medidas.length === 0}
+              className="w-full sm:w-auto"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              {exportando ? 'EXPORTANDO...' : 'EXPORTAR EXCEL'}
+            </Button>
+            <Button size="md" onClick={() => setFormAberto((v) => !v)} className="w-full sm:w-auto">
+              {formAberto ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              {formAberto ? 'FECHAR' : 'LANÇAR PNEUS'}
+            </Button>
+          </div>
         }
       />
 
