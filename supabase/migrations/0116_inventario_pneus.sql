@@ -9,7 +9,7 @@
 --   ressolar        = Carcaças boas para ressolar
 --   descarte        = Carcaças ruins para descarte
 --
--- No fim, lança a contagem da planilha na GVEL (só se a GVEL ainda não
+-- No fim, lança a contagem da planilha na LOCALIZA (só se a Localiza ainda não
 -- tiver nenhuma linha — pode rodar de novo sem duplicar).
 -- ============================================================
 
@@ -49,13 +49,13 @@ end $$;
 -- Faz a API do Supabase enxergar a tabela nova na hora.
 notify pgrst, 'reload schema';
 
--- ---------- Contagem da planilha (GVEL) ----------
+-- ---------- Contagem da planilha (LOCALIZA) ----------
 do $$
 declare
-  v_company uuid := '0923c894-85ca-45c1-ba1b-3124d19b4d65'; -- GVEL
+  v_company uuid := '81775591-b128-476e-b630-bc88f068c6ae'; -- LOCALIZA
 begin
   if exists (select 1 from inventario_pneus where company_id = v_company) then
-    raise notice 'GVEL já tem inventário de pneus lançado — nada foi alterado.';
+    raise notice 'Localiza já tem inventário de pneus lançado — nada foi alterado.';
     return;
   end if;
 
