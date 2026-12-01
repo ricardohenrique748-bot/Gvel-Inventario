@@ -315,6 +315,7 @@ function BarRankingCard({
 }
 
 interface TotaisFolha {
+  carteira: number
   ganhosTotais: number
   adiantamento: number
   aPagarHolerite: number
@@ -341,6 +342,7 @@ interface TabelaColaboradoresProps {
 // zerada; as demais somem quando a aba não tem o dado (ex: TERCEIROS só tem
 // salário), evitando colunas inteiras de "R$ 0,00".
 const COLUNAS_FOLHA: { campo: keyof TotaisFolha; titulo: string; sempre?: boolean; classe: string }[] = [
+  { campo: 'carteira', titulo: 'Carteira', classe: 'text-secondary' },
   { campo: 'ganhosTotais', titulo: 'Ganhos Totais', sempre: true, classe: 'font-bold text-foreground' },
   { campo: 'adiantamento', titulo: 'Adiant. Holerite', classe: 'text-secondary' },
   { campo: 'aPagarHolerite', titulo: 'A Pagar Holerite', classe: 'text-secondary' },
@@ -1709,6 +1711,7 @@ export function RH() {
   function somarTotais(lista: typeof items): TotaisFolha {
     return lista.reduce(
       (acc, c) => ({
+        carteira: acc.carteira + (c.carteira ?? 0),
         ganhosTotais: acc.ganhosTotais + c.ganhosTotais,
         adiantamento: acc.adiantamento + c.adiantamento,
         aPagarHolerite: acc.aPagarHolerite + c.aPagarHolerite,
@@ -1717,7 +1720,7 @@ export function RH() {
         gratificacao: acc.gratificacao + c.gratificacao,
         custoTotal: acc.custoTotal + c.custoTotal,
       }),
-      { ganhosTotais: 0, adiantamento: 0, aPagarHolerite: 0, recebidoMes: 0, descontos: 0, gratificacao: 0, custoTotal: 0 },
+      { carteira: 0, ganhosTotais: 0, adiantamento: 0, aPagarHolerite: 0, recebidoMes: 0, descontos: 0, gratificacao: 0, custoTotal: 0 },
     )
   }
 

@@ -5,6 +5,8 @@ export interface ColaboradorRH {
   empresa: string
   nome: string
   funcao: string
+  /** Salário registrado em carteira (coluna "CARTEIRA"). */
+  carteira: number
   ganhosTotais: number
   adiantamento: number
   aPagarHolerite: number
@@ -46,7 +48,7 @@ function urlAba(gid: string): string {
   return `https://docs.google.com/spreadsheets/d/e/${SHEET_PUB_ID}/pub?output=csv&gid=${gid}&single=true`
 }
 
-const STORAGE_KEY = 'gvel_rh_data_v5'
+const STORAGE_KEY = 'gvel_rh_data_v6'
 const ABAS_STORAGE_KEY = 'gvel_rh_abas_v1'
 const LAST_SYNC_KEY = 'gvel_rh_last_sync'
 const AUTO_SYNC_INTERVAL_MS = 60000 // 60 segundos
@@ -184,6 +186,7 @@ function parseValorMonetario(raw: string | undefined): number {
 type CampoRH =
   | 'mes'
   | 'funcao'
+  | 'carteira'
   | 'ganhosTotais'
   | 'adiantamento'
   | 'aPagarHolerite'
@@ -204,6 +207,8 @@ function campoDoCabecalho(raw: string): CampoRH | null {
   const h = normalizarCabecalho(raw)
   if (h === 'MES') return 'mes'
   if (h.startsWith('FUNCAO')) return 'funcao'
+  // "CARTEIRA" / "SALÁRIO CARTEIRA" — não confundir com "CUSTO TOTAIS 80% (CARTEIRA...)".
+  if (h.startsWith('CARTEIRA') || h.startsWith('SALARIO CARTEIRA')) return 'carteira'
   if (h.startsWith('GANHO') || h.startsWith('SALARIO')) return 'ganhosTotais'
   if (h.includes('HOLERITE') && h.includes('PAGAR')) return 'aPagarHolerite'
   if (h.includes('HOLERITE') && (h.startsWith('ADIANT') || h.startsWith('ADANT'))) return 'adiantamento'
@@ -269,6 +274,7 @@ function parseCsv(csvText: string, empresa: string, formato: 'padrao' | 'terceir
         empresa,
         nome: nomeUpper,
         funcao: (funcao || 'PRESTADOR DE SERVIÇO').toUpperCase(),
+        carteira: valor('carteira'),
         ganhosTotais,
         adiantamento,
         aPagarHolerite,
