@@ -28,6 +28,7 @@ const Configuracoes = lazy(() => import('@/pages/Configuracoes').then((m) => ({ 
 const Manutencao = lazy(() => import('@/pages/Manutencao').then((m) => ({ default: m.Manutencao })))
 const Frotas = lazy(() => import('@/pages/Frotas').then((m) => ({ default: m.Frotas })))
 const InventarioCaminhoes = lazy(() => import('@/pages/InventarioCaminhoes').then((m) => ({ default: m.InventarioCaminhoes })))
+const InventarioPneus = lazy(() => import('@/pages/InventarioPneus').then((m) => ({ default: m.InventarioPneus })))
 const InventarioFerramentas = lazy(() => import('@/pages/InventarioFerramentas').then((m) => ({ default: m.InventarioFerramentas })))
 const DashboardGerencial = lazy(() => import('@/pages/DashboardGerencial').then((m) => ({ default: m.DashboardGerencial })))
 const Financeiro = lazy(() => import('@/pages/Financeiro').then((m) => ({ default: m.Financeiro })))
@@ -57,6 +58,7 @@ const PRE_CARREGAR_TELAS: (() => Promise<unknown>)[] = [
   () => import('@/pages/Frotas'),
   () => import('@/pages/InventarioFerramentas'),
   () => import('@/pages/InventarioCaminhoes'),
+  () => import('@/pages/InventarioPneus'),
   () => import('@/pages/ControleDeHoras'),
   () => import('@/pages/Configuracoes'),
   () => import('@/pages/Financeiro'),
@@ -155,6 +157,7 @@ export default function App() {
                   <Route path="/manutencao" element={<Manutencao />} />
                   <Route path="/frotas" element={<Frotas />} />
                   <Route path="/inventario-caminhoes" element={<InventarioCaminhoes />} />
+                  <Route path="/inventario-pneus" element={<InventarioPneus />} />
                   <Route path="/inventario-ferramentas" element={<InventarioFerramentas />} />
                   <Route path="/dashboard-gerencial" element={<DashboardGerencial />} />
                   <Route path="/kanban" element={<Kanban />} />

@@ -19,6 +19,7 @@ import {
   Route,
   Fuel,
   ShieldCheck,
+  Disc,
 } from 'lucide-react'
 
 /**
@@ -54,6 +55,7 @@ export const navItems = [
     children: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
       { to: '/movimentacoes', label: 'Movimentações', icon: ArrowLeftRight },
+      { to: '/inventario-pneus', label: 'Inventário de Pneus', icon: Disc },
     ],
   },
   {

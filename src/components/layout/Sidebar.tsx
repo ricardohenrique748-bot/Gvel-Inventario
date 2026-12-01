@@ -1,7 +1,7 @@
 import { useMemo, useState, useRef, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
-import { LogOut, Search, Home, ArrowLeftRight, Settings, ChevronDown, ChevronLeft, ChevronRight, Plus, Minus, Wrench, Check, Building2, Camera, ShieldCheck } from 'lucide-react'
+import { LogOut, Search, Home, ArrowLeftRight, Settings, ChevronDown, ChevronLeft, ChevronRight, Plus, Minus, Wrench, Check, Building2, Camera, ShieldCheck, Disc } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
 import { ThemeToggleButton } from '@/components/ThemeToggleButton'
 import { NotificacoesDropdown } from '@/components/NotificacoesDropdown'
@@ -234,6 +234,9 @@ export function Sidebar() {
           ...(canAccessInventarioCaminhoes && isModuloAuthorized(userRef, 'caminhoes_movimentacoes')
             ? [{ to: '/movimentacoes', label: 'Movimentação', icon: ArrowLeftRight }]
             : []),
+          ...(canAccessInventarioCaminhoes && isModuloAuthorized(userRef, 'caminhoes_pneus')
+            ? [{ to: '/inventario-pneus', label: 'Pneus', icon: Disc }]
+            : []),
           ...(canAccessConfiguracoes ? [{ to: '/configuracoes', label: 'Configurações', icon: Settings }] : []),
         ]
       : navItems
@@ -258,6 +261,7 @@ export function Sidebar() {
             if (c.to === '/controle-horas') return !INDICADOR_PERFORMANCE_OCULTO && isModuloAuthorized(userRef, 'dashboard_controle_horas') && temAcessoModuloEmpresa(empresa, 'dashboard_controle_horas')
             if (c.to === '/') return isModuloAuthorized(userRef, 'caminhoes_dashboard')
             if (c.to === '/movimentacoes') return isModuloAuthorized(userRef, 'caminhoes_movimentacoes')
+            if (c.to === '/inventario-pneus') return isModuloAuthorized(userRef, 'caminhoes_pneus')
             if (c.to === '/frotas') return isModuloAuthorized(userRef, 'frotas_dashboard')
             if (c.to === '/frotas?aba=veiculos') return isModuloAuthorized(userRef, 'frotas_veiculos')
             if (c.to === '/frotas?aba=checklist') return isModuloAuthorized(userRef, 'frotas_checklist')

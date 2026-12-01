@@ -52,6 +52,7 @@ export const MODULOS_SISTEMA: ModuloSistema[] = [
     subModulos: [
       { id: 'caminhoes_dashboard', label: 'Dashboard do Pátio', descricao: 'Status em tempo real dos caminhões no pátio', rota: '/' },
       { id: 'caminhoes_movimentacoes', label: 'Movimentações', descricao: 'Entradas, saídas e registros de fluxo', rota: '/movimentacoes' },
+      { id: 'caminhoes_pneus', label: 'Inventário de Pneus', descricao: 'Pneus e carcaças no pátio por situação e medida', rota: '/inventario-pneus' },
     ],
   },
   {
