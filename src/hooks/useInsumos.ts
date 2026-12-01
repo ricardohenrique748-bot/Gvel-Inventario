@@ -195,10 +195,15 @@ function mesclarInsumosRemotosComLocais(remotos: ItemConsumo[], locais: ItemCons
   const excluidos = getIdsExcluidosConsumo()
   const mapa = new Map<string, ItemConsumo>()
 
-  // Itens que só existem no cache continuam na tela — o refetch tenta
-  // subir os de UUID pro banco (ver enviarInsumosSoLocais).
+  // O banco é a fonte da verdade: item do cache com UUID que não veio do
+  // banco foi excluído (pelo SQL, outro aparelho ou outra empresa) — some da
+  // tela. Antes ele era regravado no banco e o item "ressuscitava".
+  // Só os criados offline (id "insumo_...") continuam vindo do cache.
+  const idsRemotos = new Set(remotos.map((r) => r.id))
   locais.forEach((loc) => {
-    if (!excluidos.includes(loc.id)) mapa.set(loc.id, loc)
+    if (excluidos.includes(loc.id)) return
+    if (REGEX_UUID.test(loc.id) && !idsRemotos.has(loc.id)) return
+    mapa.set(loc.id, loc)
   })
 
   remotos.forEach((rem) => {
@@ -244,7 +249,6 @@ export function useInsumos() {
         setItensConsumo(mesclados)
         localStorage.setItem(STORAGE_CONSUMO_KEY, JSON.stringify(mesclados))
         setError(null)
-        if (await enviarInsumosSoLocais(remotos, mesclados)) setItensConsumo(getInsumosLocais())
         const travados = mesclados.filter((it) => tamborTravado(it) && REGEX_UUID.test(it.id))
         if (travados.length > 0) {
           await Promise.all(travados.map((it) => atualizarInsumo(it.id, it).catch(() => null)))
@@ -382,16 +386,6 @@ async function inserirInsumoComId(item: ItemConsumo): Promise<ItemConsumo | null
     console.warn(`Erro ao enviar o insumo "${item.nome}" ao banco:`, err)
     return null
   }
-}
-
-async function enviarInsumosSoLocais(remotos: ItemConsumo[], locais: ItemConsumo[]): Promise<boolean> {
-  const idsRemotos = new Set(remotos.map((r) => r.id))
-  const soLocais = locais.filter((loc) => REGEX_UUID.test(loc.id) && !idsRemotos.has(loc.id))
-  let algumEnviado = false
-  for (const item of soLocais) {
-    if (await inserirInsumoComId(item)) algumEnviado = true
-  }
-  return algumEnviado
 }
 
 export async function criarInsumo(dados: ItemConsumo): Promise<ItemConsumo> {
