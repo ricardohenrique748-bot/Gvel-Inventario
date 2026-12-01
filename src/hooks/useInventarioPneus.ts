@@ -80,6 +80,16 @@ export async function adicionarPneus(situacao: SituacaoPneu, medida: string, qua
   if (error) throw new Error(error.message)
 }
 
+/** Dá saída (baixa) de pneus de uma situação + medida. Não deixa ficar negativo. */
+export async function darSaidaPneus(situacao: SituacaoPneu, medida: string, quantidade: number, itensAtuais: ItemPneu[]) {
+  const medidaNorm = normalizarMedida(medida)
+  const existente = itensAtuais.find((i) => i.situacao === situacao && normalizarMedida(i.medida) === medidaNorm)
+  if (!existente || existente.quantidade <= 0) throw new Error('Não há pneus dessa medida nessa situação.')
+  if (quantidade > existente.quantidade)
+    throw new Error(`Só há ${existente.quantidade} pneu(s) dessa medida nessa situação.`)
+  return salvarQuantidadePneu(existente.id, existente.quantidade - quantidade)
+}
+
 export async function excluirLinhaPneu(id: string) {
   const { error } = await supabase.from('inventario_pneus').delete().eq('id', id)
   if (error) throw new Error(error.message)

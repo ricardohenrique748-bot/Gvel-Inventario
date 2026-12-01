@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { CircleDot, Recycle, Trash2, CheckCircle2, Plus, X, Disc, FileSpreadsheet } from 'lucide-react'
+import { CircleDot, Recycle, Trash2, CheckCircle2, Plus, Minus, X, Disc, FileSpreadsheet } from 'lucide-react'
 import { PageHeader } from '@/components/layout/Header'
 import { StatCard } from '@/components/ui/StatCard'
 import { Card } from '@/components/ui/Card'
@@ -13,6 +13,7 @@ import {
   SITUACOES_PNEU,
   salvarQuantidadePneu,
   adicionarPneus,
+  darSaidaPneus,
   excluirLinhaPneu,
   type ItemPneu,
   type SituacaoPneu,
@@ -103,7 +104,9 @@ export function InventarioPneus() {
   const isAdmin = isAdminUsuario(perfil, user?.email)
   const { itens, loading, erro, refetch } = useInventarioPneus()
 
-  const [formAberto, setFormAberto] = useState(false)
+  const [modo, setModo] = useState<'entrada' | 'saida' | null>(null)
+  const formAberto = modo !== null
+  const saida = modo === 'saida'
   const [situacao, setSituacao] = useState<SituacaoPneu>('bom_liso')
   const [medida, setMedida] = useState('')
   const [quantidade, setQuantidade] = useState('')
@@ -117,6 +120,12 @@ export function InventarioPneus() {
     return t
   }, [itens])
   const totalGeral = Object.values(totalPorSituacao).reduce((a, b) => a + b, 0)
+
+  const disponiveisSaida = useMemo(
+    () => itens.filter((i) => i.situacao === situacao && i.quantidade > 0).sort((a, b) => a.medida.localeCompare(b.medida)),
+    [itens, situacao],
+  )
+  const maxSaida = disponiveisSaida.find((i) => i.medida === medida)?.quantidade ?? 0
 
   const celula = (m: string, s: SituacaoPneu) => itens.find((i) => i.medida === m && i.situacao === s)
   const totalMedida = (m: string) => itens.filter((i) => i.medida === m).reduce((a, i) => a + i.quantidade, 0)
@@ -136,12 +145,17 @@ export function InventarioPneus() {
     if (!medida.trim() || !qtd || qtd < 1) return
     setSalvandoForm(true)
     try {
-      await criar(situacao, medida, qtd)
+      if (saida) {
+        await darSaidaPneus(situacao, medida, qtd, itens)
+        await refetch()
+      } else {
+        await criar(situacao, medida, qtd)
+      }
       setMedida('')
       setQuantidade('')
-      setFormAberto(false)
+      setModo(null)
     } catch (err) {
-      alert(`Não foi possível lançar: ${(err as Error).message}`)
+      alert(`Não foi possível ${saida ? 'dar saída' : 'lançar'}: ${(err as Error).message}`)
     } finally {
       setSalvandoForm(false)
     }
@@ -212,9 +226,22 @@ export function InventarioPneus() {
               <FileSpreadsheet className="h-4 w-4" />
               {exportando ? 'EXPORTANDO...' : 'EXPORTAR EXCEL'}
             </Button>
-            <Button size="md" onClick={() => setFormAberto((v) => !v)} className="w-full sm:w-auto">
-              {formAberto ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {formAberto ? 'FECHAR' : 'LANÇAR PNEUS'}
+            <Button
+              size="md"
+              variant="danger"
+              onClick={() => { setMedida(''); setModo((m) => (m === 'saida' ? null : 'saida')) }}
+              className="w-full sm:w-auto"
+            >
+              {saida ? <X className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
+              {saida ? 'FECHAR' : 'DAR SAÍDA'}
+            </Button>
+            <Button
+              size="md"
+              onClick={() => { setMedida(''); setModo((m) => (m === 'entrada' ? null : 'entrada')) }}
+              className="w-full sm:w-auto"
+            >
+              {modo === 'entrada' ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              {modo === 'entrada' ? 'FECHAR' : 'LANÇAR PNEUS'}
             </Button>
           </div>
         }
@@ -239,7 +266,10 @@ export function InventarioPneus() {
           <form onSubmit={enviarForm} className="grid gap-3 sm:grid-cols-[1.4fr_1fr_0.6fr_auto] sm:items-end">
             <div>
               <Label htmlFor="pneu-situacao">Situação</Label>
-              <Select id="pneu-situacao" value={situacao} onChange={(e) => setSituacao(e.target.value as SituacaoPneu)}>
+              <Select id="pneu-situacao" value={situacao} onChange={(e) => {
+                  setSituacao(e.target.value as SituacaoPneu)
+                  if (saida) setMedida('')
+                }}>
                 {SITUACOES_PNEU.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.label.toUpperCase()}
@@ -249,18 +279,31 @@ export function InventarioPneus() {
             </div>
             <div>
               <Label htmlFor="pneu-medida">Medida</Label>
-              <Input
-                id="pneu-medida"
-                list="pneu-medidas"
-                placeholder="295/80 R 22.5"
-                value={medida}
-                onChange={(e) => setMedida(e.target.value)}
-              />
-              <datalist id="pneu-medidas">
-                {medidas.map((m) => (
-                  <option key={m} value={m} />
-                ))}
-              </datalist>
+              {saida ? (
+                <Select id="pneu-medida" value={medida} onChange={(e) => setMedida(e.target.value)}>
+                  <option value="">SELECIONE...</option>
+                  {disponiveisSaida.map((i) => (
+                    <option key={i.id} value={i.medida}>
+                      {i.medida} ({fmt(i.quantidade)} disp.)
+                    </option>
+                  ))}
+                </Select>
+              ) : (
+                <>
+                  <Input
+                    id="pneu-medida"
+                    list="pneu-medidas"
+                    placeholder="295/80 R 22.5"
+                    value={medida}
+                    onChange={(e) => setMedida(e.target.value)}
+                  />
+                  <datalist id="pneu-medidas">
+                    {medidas.map((m) => (
+                      <option key={m} value={m} />
+                    ))}
+                  </datalist>
+                </>
+              )}
             </div>
             <div>
               <Label htmlFor="pneu-qtd">Quantidade</Label>
@@ -269,16 +312,29 @@ export function InventarioPneus() {
                 type="number"
                 inputMode="numeric"
                 min={1}
+                max={saida ? maxSaida : undefined}
                 value={quantidade}
                 onChange={(e) => setQuantidade(e.target.value)}
               />
             </div>
-            <Button type="submit" size="lg" disabled={salvandoForm || !medida.trim() || !(Number(quantidade) >= 1)}>
-              {salvandoForm ? 'SALVANDO...' : 'ADICIONAR'}
+            <Button
+              type="submit"
+              size="lg"
+              variant={saida ? 'danger' : 'primary'}
+              disabled={
+                salvandoForm ||
+                !medida.trim() ||
+                !(Number(quantidade) >= 1) ||
+                (saida && Number(quantidade) > maxSaida)
+              }
+            >
+              {salvandoForm ? 'SALVANDO...' : saida ? 'DAR SAÍDA' : 'ADICIONAR'}
             </Button>
           </form>
           <p className="mt-2 text-[11px] text-secondary uppercase">
-            Se a medida já existir nessa situação, a quantidade é somada ao que já está lançado.
+            {saida
+              ? 'A quantidade informada é descontada do que está lançado nessa medida e situação.'
+              : 'Se a medida já existir nessa situação, a quantidade é somada ao que já está lançado.'}
           </p>
         </Card>
       )}
