@@ -1220,6 +1220,8 @@ export function Frotas() {
   const [gerandoPdfChecklistId, setGerandoPdfChecklistId] = useState<string | null>(null)
   // Declaração obrigatória: sem marcar, o checklist não pode ser salvo.
   const [atestoChecklist, setAtestoChecklist] = useState(false)
+  // Rodocaçamba: declaração obrigatória de que todo o conjunto está lubrificado.
+  const [atestoLubrificacao, setAtestoLubrificacao] = useState(false)
   const [fotosChecklist, setFotosChecklist] = useState<FotosVistoria>({})
 
   useEffect(() => {
@@ -2296,6 +2298,13 @@ export function Frotas() {
     )
   }, [veiculosFrotaLeveChecklist, categoriaChecklistNovo, placaBuscaChecklist])
 
+  // Veículo escolhido no Novo Checklist é da Rodocaçamba (pesado / trator / carreta)?
+  const checklistNovoEhRodocacamba = useMemo(() => {
+    const v = frotas.find((f) => f.id === veiculoChecklistId)
+    return !!v && (v.tipo === 'pesado' || v.tipo === 'trator' || v.tipo === 'carreta')
+  }, [frotas, veiculoChecklistId])
+  const lubrificacaoPendente = checklistNovoEhRodocacamba && !atestoLubrificacao
+
   // Handlers de Checklist
   function iniciarNovoChecklist() {
     setVeiculoChecklistId('')
@@ -2307,6 +2316,7 @@ export function Frotas() {
     setResultadoChecklist('aprovado')
     setObsChecklist('')
     setAtestoChecklist(false)
+    setAtestoLubrificacao(false)
     setFotosChecklist({})
     setFotosImplementosChecklist([])
     setTipoChecklistNovo('ida')
@@ -2326,6 +2336,7 @@ export function Frotas() {
     setResultadoChecklist('aprovado')
     setObsChecklist('')
     setAtestoChecklist(false)
+    setAtestoLubrificacao(false)
     setFotosChecklist({})
     setFotosImplementosChecklist([])
     setMostrarModalNovoChecklist(true)
@@ -2409,6 +2420,10 @@ export function Frotas() {
     e.preventDefault()
     if (!atestoChecklist) {
       alert('Marque a declaração de que o veículo está em perfeitas condições para trabalho.')
+      return
+    }
+    if (lubrificacaoPendente) {
+      alert('Marque a declaração de que todo o conjunto está lubrificado.')
       return
     }
     if (!veiculoChecklistId) {
@@ -6441,6 +6456,31 @@ export function Frotas() {
                     )}
                   </span>
                 </label>
+
+                {checklistNovoEhRodocacamba && (
+                  <label
+                    htmlFor="chkLubrificacao"
+                    className={`mt-3 flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
+                      atestoLubrificacao ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-primary/40 bg-primary/5'
+                    }`}
+                  >
+                    <input
+                      id="chkLubrificacao"
+                      type="checkbox"
+                      checked={atestoLubrificacao}
+                      onChange={(e) => setAtestoLubrificacao(e.target.checked)}
+                      className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-emerald-500"
+                    />
+                    <span className="text-xs font-bold text-foreground">
+                      Atesto que todo o conjunto está lubrificado.
+                      {!atestoLubrificacao && (
+                        <span className="mt-0.5 block text-[10px] font-medium normal-case text-secondary">
+                          Obrigatório para salvar o checklist.
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                )}
               </div>
             </div>
 
@@ -6457,7 +6497,7 @@ export function Frotas() {
               </Button>
               <Button
                 type="submit"
-                disabled={salvandoChecklist || !atestoChecklist}
+                disabled={salvandoChecklist || !atestoChecklist || lubrificacaoPendente}
                 className="!h-10 px-6 text-xs font-bold bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 flex items-center gap-1.5 disabled:opacity-60"
               >
                 <CheckCircle2 className="h-4 w-4" />
