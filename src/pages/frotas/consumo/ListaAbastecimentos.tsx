@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Download, Trash2 } from 'lucide-react'
+import { Download, FileText, Trash2 } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { excluirAbastecimento } from '@/hooks/useConsumoCombustivel'
 import type { AbastecimentoConsumo, Posto } from '@/hooks/useConsumoCombustivel'
 import { isArla, ordenarAbastecimentos } from './dominio'
+import { baixarPdfAbastecimentos } from './pdfAbastecimentos'
 import { StatusAbastecimentoBadge, dentroDoPeriodo, fmtDataHora, fmtMoeda, fmtNum, type Periodo, type VeiculoConsumo } from './ui'
 
 const POR_PAGINA = 50
@@ -32,6 +33,7 @@ export function ListaAbastecimentos({ abastecimentos, veiculos, postos, periodo,
   const [combustivel, setCombustivel] = useState('diesel')
   const [pagina, setPagina] = useState(0)
   const [excluindo, setExcluindo] = useState<string | null>(null)
+  const [gerandoPdf, setGerandoPdf] = useState(false)
   const { user } = useAuth()
   const podeExcluir = podeExcluirAbastecimento(user?.email)
   const colunas = podeExcluir ? 11 : 10
@@ -113,6 +115,17 @@ export function ListaAbastecimentos({ abastecimentos, veiculos, postos, periodo,
     )
   }
 
+  async function exportarPdf() {
+    setGerandoPdf(true)
+    try {
+      await baixarPdfAbastecimentos(filtrados, periodo)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Não foi possível gerar o PDF.')
+    } finally {
+      setGerandoPdf(false)
+    }
+  }
+
   const sel = 'h-10 w-auto text-xs font-bold'
   return (
     <div className="space-y-4">
@@ -161,6 +174,9 @@ export function ListaAbastecimentos({ abastecimentos, veiculos, postos, periodo,
         </Select>
         <Button type="button" variant="secondary" size="md" className="h-10" onClick={exportar} disabled={!filtrados.length}>
           <Download className="h-4 w-4" /> CSV
+        </Button>
+        <Button type="button" size="md" className="h-10" onClick={exportarPdf} disabled={!filtrados.length || gerandoPdf}>
+          <FileText className="h-4 w-4" /> {gerandoPdf ? 'Gerando…' : 'PDF'}
         </Button>
       </div>
 
