@@ -286,6 +286,9 @@ export function Dashboard() {
   }, [etapasPeriodo, usaClientes])
 
   const totalEtapasHoje = etapasHojeAgrupadas.reduce((acc, [, l]) => acc + l.length, 0)
+  // O card de Entradas soma as novas entradas no pátio + as mudanças de etapa do período
+  // (as duas listas que aparecem no painel ao clicar nele).
+  const totalCardEntradas = stats.entradasHoje + totalEtapasHoje
 
   const [marcaAtiva, setMarcaAtiva] = useState<number | null>(null)
 
@@ -419,7 +422,7 @@ export function Dashboard() {
         <StatCard
           icon={LogIn}
           label={labelEntradas}
-          value={String(stats.entradasHoje)}
+          value={String(totalCardEntradas)}
           active={painelAberto === 'entradas_hoje'}
           onClick={() => setPainelAberto((p) => (p === 'entradas_hoje' ? null : 'entradas_hoje'))}
         />
@@ -547,7 +550,7 @@ export function Dashboard() {
       {painelAberto === 'entradas_hoje' && (
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>{loadingPeriodo ? 'Carregando…' : `${stats.entradasHoje} entrada(s) — ${labelEntradas.toLowerCase()}`}</CardTitle>
+            <CardTitle>{loadingPeriodo ? 'Carregando…' : `${totalCardEntradas} entrada(s) — ${labelEntradas.toLowerCase()}`}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div>
