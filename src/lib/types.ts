@@ -327,6 +327,7 @@ export interface FotosVistoria {
   ladoEsquerdo?: string      // Foto do Lado Esquerdo
   traseira?: string          // Foto da Traseira do Veículo
   ladoDireito?: string       // Foto do Lado Direito
+  capo?: string              // Capô levantado (só Frota Leve)
 }
 
 /** Foto adicional livre do checklist da frota pesada (dataURL no formulário, URL depois de salvo). */

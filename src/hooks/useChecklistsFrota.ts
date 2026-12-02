@@ -16,7 +16,7 @@ import { gerarUuid } from '@/lib/uuid'
 // sem aparecer em outro aparelho. Agora vai para o Supabase, no mesmo
 // padrão usado pelas Inspeções (useInspecao.ts).
 
-const CAMPOS_FOTO: (keyof FotosVistoria)[] = ['painel', 'frente', 'ladoEsquerdo', 'traseira', 'ladoDireito']
+const CAMPOS_FOTO: (keyof FotosVistoria)[] = ['painel', 'frente', 'ladoEsquerdo', 'traseira', 'ladoDireito', 'capo']
 
 const COLUNA_FOTO: Record<keyof FotosVistoria, string> = {
   painel: 'foto_painel_url',
@@ -24,6 +24,7 @@ const COLUNA_FOTO: Record<keyof FotosVistoria, string> = {
   ladoEsquerdo: 'foto_lado_esquerdo_url',
   traseira: 'foto_traseira_url',
   ladoDireito: 'foto_lado_direito_url',
+  capo: 'foto_capo_url',
 }
 
 function mapRowParaRegistro(row: any): RegistroChecklist {
@@ -186,6 +187,8 @@ export async function criarChecklistFrota(
     foto_lado_esquerdo_url: fotoUrls.ladoEsquerdo || null,
     foto_traseira_url: fotoUrls.traseira || null,
     foto_lado_direito_url: fotoUrls.ladoDireito || null,
+    // Só manda a coluna nova quando tem foto: checklist sem capô continua salvando mesmo antes da migration 0117.
+    ...(fotoUrls.capo ? { foto_capo_url: fotoUrls.capo } : {}),
     // Coluna da migration 0089 — só enviada quando há extras, pra frota leve
     // seguir funcionando mesmo antes da migration rodar.
     ...(fotosExtras.length > 0 ? { fotos_extras: fotosExtras } : {}),

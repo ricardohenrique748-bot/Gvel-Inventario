@@ -672,6 +672,7 @@ const FOTO_FRENTE: FotoVistoriaDef = { campo: 'frente', rotulo: 'FRENTE' }
 const FOTO_LADO_ESQUERDO: FotoVistoriaDef = { campo: 'ladoEsquerdo', rotulo: 'LADO ESQUERDO' }
 const FOTO_TRASEIRA: FotoVistoriaDef = { campo: 'traseira', rotulo: 'TRASEIRA' }
 const FOTO_LADO_DIREITO: FotoVistoriaDef = { campo: 'ladoDireito', rotulo: 'LADO DIREITO' }
+const FOTO_CAPO: FotoVistoriaDef = { campo: 'capo', rotulo: 'CAPÔ LEVANTADO' }
 
 type TipoImplemento = 'carreta' | 'dolly'
 
@@ -693,7 +694,8 @@ function fotosDoImplemento(tipo: TipoImplemento): FotoVistoriaDef[] {
 function fotosExigidasChecklist(v: VeiculoFotos | undefined): FotoVistoriaDef[] {
   const implemento = tipoImplemento(v)
   if (implemento) return fotosDoImplemento(implemento)
-  return [FOTO_PAINEL, FOTO_FRENTE, FOTO_LADO_ESQUERDO, FOTO_TRASEIRA, FOTO_LADO_DIREITO]
+  const base = [FOTO_PAINEL, FOTO_FRENTE, FOTO_LADO_ESQUERDO, FOTO_TRASEIRA, FOTO_LADO_DIREITO]
+  return v?.tipo === 'leve' ? [...base, FOTO_CAPO] : base
 }
 
 // Cavalo mecânico puxa rodotrem: o checklist dele já traz, sem precisar
@@ -1236,6 +1238,7 @@ export function Frotas() {
 
   // Refs de inputs de arquivo para disparar a câmera
   const inputFotoPainelRef = useRef<HTMLInputElement>(null)
+  const inputFotoCapoRef = useRef<HTMLInputElement>(null)
   const inputFotoFrenteRef = useRef<HTMLInputElement>(null)
   const inputFotoLadoEsquerdoRef = useRef<HTMLInputElement>(null)
   const inputFotoTraseiraRef = useRef<HTMLInputElement>(null)
@@ -6022,7 +6025,7 @@ export function Frotas() {
                   <span className="text-[10px] font-black text-secondary uppercase tracking-wider block mb-2">
                     FOTOS DO VEÍCULO
                   </span>
-                  <div className={`grid grid-cols-2 gap-2.5 ${['', '', '', 'sm:grid-cols-3', 'sm:grid-cols-4', 'sm:grid-cols-5'][fotosExigidas.length]}`}>
+                  <div className={`grid grid-cols-2 gap-2.5 ${['', '', '', 'sm:grid-cols-3', 'sm:grid-cols-4', 'sm:grid-cols-5', 'sm:grid-cols-3'][fotosExigidas.length]}`}>
                     {/* Painel */}
                     {exigeFoto('painel') && (
                       <div className={`rounded-xl border p-2.5 flex flex-col items-center text-center transition-all ${
@@ -6337,6 +6340,63 @@ export function Frotas() {
                         </button>
                       )}
                     </div>
+
+                    {/* Capô levantado (só Frota Leve) */}
+                    {exigeFoto('capo') && (
+                      <div className={`rounded-xl border p-2.5 flex flex-col items-center text-center transition-all ${
+                        fotosChecklist.capo
+                          ? 'border-emerald-500/40 bg-emerald-500/5'
+                          : 'border-border/30 bg-surface/80 hover:border-primary/40'
+                      }`}>
+                        <input
+                          ref={inputFotoCapoRef}
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          className="hidden"
+                          onChange={(e) => handleUploadFoto('capo', e)}
+                        />
+                        <div className="flex items-center justify-between w-full mb-1.5">
+                          <span className="text-[9px] font-black text-foreground flex items-center gap-0.5 truncate">
+                            <Wrench className="h-2.5 w-2.5 text-primary" /> CAPÔ
+                          </span>
+                          {fotosChecklist.capo && (
+                            <span className="text-[8px] font-black text-emerald-400">✓</span>
+                          )}
+                        </div>
+
+                        {fotosChecklist.capo ? (
+                          <div className="relative w-full h-20 rounded-lg overflow-hidden border border-emerald-500/30 group">
+                            <img src={fotosChecklist.capo} alt="Capô levantado" className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-1 transition-opacity">
+                              <button
+                                type="button"
+                                onClick={() => inputFotoCapoRef.current?.click()}
+                                className="p-1 rounded bg-white text-black text-[8px] font-bold"
+                              >
+                                Trocar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setFotosChecklist((prev) => ({ ...prev, capo: undefined }))}
+                                className="p-1 rounded bg-red-600 text-white text-[8px] font-bold"
+                              >
+                                <Trash2 className="h-2.5 w-2.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => inputFotoCapoRef.current?.click()}
+                            className="w-full h-20 rounded-lg border-2 border-dashed border-border/40 hover:border-primary/60 flex flex-col items-center justify-center gap-1 text-secondary hover:text-primary transition-all cursor-pointer bg-overlay/5"
+                          >
+                            <Camera className="h-4 w-4" />
+                            <span className="text-[9px] font-bold">CAPÔ LEVANTADO</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -6405,7 +6465,7 @@ export function Frotas() {
                                       onClick={() => abrirFotoImplemento(idx, campo)}
                                       className="w-full h-20 rounded-lg border-2 border-dashed border-border/40 hover:border-primary/60 flex flex-col items-center justify-center gap-1 text-secondary hover:text-primary transition-all cursor-pointer bg-overlay/5"
                                     >
-                                      {campo !== 'painel' && <GuiaFotoCarreta angulo={campo} dolly={imp.tipo === 'dolly'} className="h-9 w-14" />}
+                                      {campo !== 'painel' && campo !== 'capo' && <GuiaFotoCarreta angulo={campo} dolly={imp.tipo === 'dolly'} className="h-9 w-14" />}
                                       <span className="text-[9px] font-bold">{rotulo}</span>
                                     </button>
                                   )}
@@ -6927,6 +6987,19 @@ export function Frotas() {
                     ) : (
                       <div className="h-24 rounded-xl border border-dashed border-border/20 flex flex-col items-center justify-center text-secondary/40 text-[8px] font-bold">
                         SEM LADO DIREITO
+                      </div>
+                    )}
+
+                    {/* Capô levantado (Frota Leve) */}
+                    {checklistVisualizando.fotos.capo && (
+                      <div
+                        onClick={() => setFotoZoom({ url: checklistVisualizando.fotos!.capo!, titulo: 'FOTO DO CAPÔ LEVANTADO' })}
+                        className="relative h-24 rounded-xl border border-border/20 overflow-hidden cursor-pointer group bg-black"
+                      >
+                        <img src={checklistVisualizando.fotos.capo} alt="Capô levantado" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                        <span className="absolute bottom-1 left-1 right-1 text-center bg-black/70 rounded text-[8px] font-bold text-white py-0.5">
+                          CAPÔ LEVANTADO
+                        </span>
                       </div>
                     )}
 

@@ -24,6 +24,7 @@ const FOTOS_PADRAO: { campo: keyof NonNullable<RegistroChecklist['fotos']>; labe
   { campo: 'ladoEsquerdo', label: 'LADO ESQUERDO' },
   { campo: 'traseira', label: 'TRASEIRA' },
   { campo: 'ladoDireito', label: 'LADO DIREITO' },
+  { campo: 'capo', label: 'CAPÔ LEVANTADO' },
 ]
 
 function esc(v: string | number | undefined | null): string {
