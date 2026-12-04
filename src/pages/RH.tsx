@@ -1953,13 +1953,15 @@ export function RH() {
     const desligamentos = turnoverDaEmpresa.filter((t) => noPeriodo(t.demissao)).length
 
     // Quadro ativo vem da planilha da folha (terceiros não entram no turnover).
-    const empresasFolha = [...new Set(items.map((c) => c.empresa))]
+    // Blocos separados ("GV TRANSPORTES - RODOCAÇAMBAS") contam na empresa-mãe.
+    const empresaBase = (e: string) => e.split(' - ')[0]
+    const empresasFolha = [...new Set(items.map((c) => empresaBase(c.empresa)))]
     let quadroAtivo: number
     if (filtroEmpresaTurnover === 'TODOS') {
       quadroAtivo = items.filter((c) => c.empresa !== 'TERCEIROS').length
     } else {
       const correspondente = empresaFolhaCorrespondente(filtroEmpresaTurnover, empresasFolha)
-      quadroAtivo = correspondente ? items.filter((c) => c.empresa === correspondente).length : 0
+      quadroAtivo = correspondente ? items.filter((c) => empresaBase(c.empresa) === correspondente).length : 0
     }
 
     const taxa = quadroAtivo > 0 ? ((admissoes + desligamentos) / 2 / quadroAtivo) * 100 : 0

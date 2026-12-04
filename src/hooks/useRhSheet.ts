@@ -226,12 +226,17 @@ type LinhaRH = { mes: string; item: ColaboradorRH }
 
 // Desde out/2026 cada aba empilha os meses (bloco de setembro, bloco de outubro...),
 // cada bloco com o próprio cabeçalho e a coluna "MÊS" em cada linha.
-function parseCsv(csvText: string, empresa: string, formato: 'padrao' | 'terceiros'): LinhaRH[] {
+// Um bloco pode ter título próprio antes do cabeçalho (ex: "GVEL TRANSPORTES RODOCAÇAMBAS"):
+// as linhas dele saem como "GV TRANSPORTES - RODOCAÇAMBAS", separadas no filtro de empresa.
+export function parseCsv(csvText: string, empresa: string, formato: 'padrao' | 'terceiros'): LinhaRH[] {
   const lines = csvText.split(/\r?\n/).filter((line) => line.trim().length > 0)
   const items: LinhaRH[] = []
   // Coluna de cada campo, definida ao achar a linha de cabeçalho (NOME, FUNÇÃO, ...).
   // Quando o nome se repete (ex: "GANHOS TOTAIS" duas vezes), vale a primeira.
   let colunas: Partial<Record<CampoRH, number>> | null = null
+  let secaoPendente = ''
+  let secao = ''
+  const palavrasEmpresa = new Set([...empresa.toUpperCase().split(/\s+/), 'GV', 'GVEL'])
 
   for (let i = 0; i < lines.length; i++) {
     const cols = parseCsvLine(lines[i])
@@ -246,6 +251,8 @@ function parseCsv(csvText: string, empresa: string, formato: 'padrao' | 'terceir
         const campo = campoDoCabecalho(c)
         if (campo && colunas![campo] === undefined) colunas![campo] = idx
       })
+      secao = secaoPendente
+      secaoPendente = ''
       continue
     }
     // Antes do cabeçalho só há o título da aba.
@@ -258,7 +265,15 @@ function parseCsv(csvText: string, empresa: string, formato: 'padrao' | 'terceir
     }
     const ganhosTotais = valor('ganhosTotais')
 
-    if (formato === 'padrao' && !funcao) continue
+    if (formato === 'padrao' && !funcao) {
+      // Título de bloco: tira o nome da empresa do começo ("GVEL TRANSPORTES EMBARCADOS\\RODANDO" → "EMBARCADOS/RODANDO").
+      if (ganhosTotais === 0) {
+        const palavras = nomeUpper.replace(/\\/g, '/').split(/\s+/)
+        while (palavras.length > 1 && palavrasEmpresa.has(palavras[0])) palavras.shift()
+        secaoPendente = palavras.join(' ')
+      }
+      continue
+    }
     // Linha de título de seção (ex: "PRESTADORES DE SERVIÇO,,") não tem função nem valor.
     if (formato === 'terceiros' && !funcao && ganhosTotais === 0) continue
 
@@ -271,7 +286,7 @@ function parseCsv(csvText: string, empresa: string, formato: 'padrao' | 'terceir
       mes: colunas.mes !== undefined ? mesDaCelula(cols[colunas.mes] || '') : '',
       item: {
         id: `rh-${empresa}-${i}-${nome}`,
-        empresa,
+        empresa: secao ? `${empresa} - ${secao}` : empresa,
         nome: nomeUpper,
         funcao: (funcao || 'PRESTADOR DE SERVIÇO').toUpperCase(),
         carteira: valor('carteira'),
