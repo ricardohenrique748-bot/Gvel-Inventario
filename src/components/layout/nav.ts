@@ -20,6 +20,7 @@ import {
   Fuel,
   ShieldCheck,
   Disc,
+  Container,
 } from 'lucide-react'
 
 /**
@@ -56,6 +57,7 @@ export const navItems = [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
       { to: '/movimentacoes', label: 'Movimentações', icon: ArrowLeftRight },
       { to: '/inventario-pneus', label: 'Inventário de Pneus', icon: Disc },
+      { to: '/inventario-implementos', label: 'Inventário de Implementos', icon: Container },
     ],
   },
   {
